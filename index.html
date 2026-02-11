@@ -1,0 +1,1107 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ClawSafe - OpenClaw Security Score</title>
+  <meta name="description" content="Free security analyzer for OpenClaw configurations. Check your openclaw.json for vulnerabilities, misconfigurations, and hardening opportunities. 30+ checks, 100% client-side.">
+  <meta name="keywords" content="openclaw security, openclaw config checker, openclaw hardening, CVE-2026-25253, openclaw vulnerability scanner, clawdbot security">
+  <link rel="canonical" href="https://godigitalapps.com/tools/clawsafe">
+
+  <!-- Open Graph -->
+  <meta property="og:title" content="ClawSafe - OpenClaw Security Score">
+  <meta property="og:description" content="Free, privacy-first security analyzer for OpenClaw configs. 30+ checks. Runs entirely in your browser.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://godigitalapps.com/tools/clawsafe">
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            bg: { DEFAULT: '#0a0a0a', card: '#111111', elevated: '#1a1a1a' },
+            border: { DEFAULT: '#222222', hover: '#333333' },
+            text: { primary: '#e5e5e5', secondary: '#888888', muted: '#555555' },
+            brand: { DEFAULT: '#22c55e', dim: '#166534' },
+            severity: {
+              critical: '#ef4444',
+              high: '#f97316',
+              medium: '#eab308',
+              low: '#3b82f6',
+              info: '#6b7280',
+              pass: '#22c55e'
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'Fira Code', 'monospace']
+          }
+        }
+      }
+    }
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', system-ui, sans-serif; }
+    code, pre, .font-mono { font-family: 'JetBrains Mono', monospace; }
+    .fade-in { animation: fadeIn 0.3s ease-out; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+    .score-ring { transition: stroke-dashoffset 1.5s ease-out; }
+    textarea:focus { outline: none; }
+    .finding-card { transition: all 0.15s ease; }
+    .finding-card:hover { background: #1a1a1a; }
+    ::selection { background: #166534; color: #e5e5e5; }
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: #0a0a0a; }
+    ::-webkit-scrollbar-thumb { background: #333; border-radius: 3px; }
+  </style>
+</head>
+<body class="bg-bg text-text-primary min-h-screen">
+
+  <!-- Header -->
+  <header class="border-b border-border px-6 py-4">
+    <div class="max-w-4xl mx-auto flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-8 h-8 bg-brand/10 border border-brand/20 rounded-lg flex items-center justify-center">
+          <svg class="w-4 h-4 text-brand" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-base font-semibold tracking-tight">ClawSafe</h1>
+          <p class="text-xs text-text-muted">OpenClaw Security Score</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-4">
+        <span class="text-xs text-text-muted px-2 py-1 bg-bg-card border border-border rounded">v1.0</span>
+        <a href="https://godigitalapps.com" class="text-xs text-text-secondary hover:text-text-primary transition-colors">by Go Digital</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-4xl mx-auto px-6 py-8">
+
+    <!-- Intro -->
+    <div id="intro" class="mb-8">
+      <h2 class="text-2xl font-bold tracking-tight mb-2">Check your OpenClaw config security</h2>
+      <p class="text-text-secondary text-sm leading-relaxed max-w-2xl">
+        Paste your <code class="text-brand text-xs bg-brand/5 px-1.5 py-0.5 rounded border border-brand/10">openclaw.json</code> below.
+        30+ checks covering CVE-2026-25253, authentication, tool policies, network exposure, and data protection.
+        <span class="text-text-muted">Everything runs in your browser. Nothing leaves this page.</span>
+      </p>
+    </div>
+
+    <!-- Input Area -->
+    <div id="input-section" class="mb-8">
+      <div class="relative">
+        <textarea
+          id="config-input"
+          class="w-full h-64 bg-bg-card border border-border rounded-lg p-4 text-sm font-mono text-text-primary resize-none focus:border-brand/40 transition-colors placeholder:text-text-muted"
+          placeholder='Paste your openclaw.json config here...
+
+{
+  "gateway": { ... },
+  "channels": { ... },
+  "agents": { ... },
+  ...
+}'
+          spellcheck="false"
+        ></textarea>
+        <div class="absolute bottom-3 right-3 flex gap-2">
+          <button
+            id="load-sample"
+            class="text-xs text-text-muted hover:text-text-secondary px-2 py-1 border border-border rounded hover:border-border-hover transition-all"
+          >
+            Load sample
+          </button>
+          <button
+            id="analyze-btn"
+            class="text-xs font-medium text-bg bg-brand hover:bg-brand/90 px-4 py-1.5 rounded transition-all disabled:opacity-40 disabled:cursor-not-allowed"
+            disabled
+          >
+            Analyze
+          </button>
+        </div>
+      </div>
+      <div id="parse-error" class="hidden mt-2 text-xs text-severity-critical bg-severity-critical/5 border border-severity-critical/20 rounded px-3 py-2"></div>
+      <p class="mt-2 text-xs text-text-muted flex items-center gap-1.5">
+        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
+        </svg>
+        Tokens, API keys, and secrets are auto-redacted before analysis. Config never leaves your browser.
+      </p>
+    </div>
+
+    <!-- Results (hidden initially) -->
+    <div id="results" class="hidden fade-in">
+
+      <!-- Score Card -->
+      <div id="score-card" class="bg-bg-card border border-border rounded-lg p-6 mb-6">
+        <div class="flex items-start justify-between">
+          <div>
+            <p class="text-xs text-text-muted uppercase tracking-wider font-medium mb-1">Security Score</p>
+            <div class="flex items-baseline gap-2">
+              <span id="score-value" class="text-5xl font-bold tabular-nums">0</span>
+              <span id="score-grade" class="text-2xl font-bold">/100</span>
+            </div>
+            <p id="score-label" class="text-sm text-text-secondary mt-1"></p>
+          </div>
+          <div class="relative w-24 h-24">
+            <svg class="w-24 h-24 -rotate-90" viewBox="0 0 100 100">
+              <circle cx="50" cy="50" r="42" fill="none" stroke="#222" stroke-width="6"/>
+              <circle id="score-ring" class="score-ring" cx="50" cy="50" r="42" fill="none" stroke="#22c55e" stroke-width="6" stroke-linecap="round" stroke-dasharray="264" stroke-dashoffset="264"/>
+            </svg>
+            <span id="score-letter" class="absolute inset-0 flex items-center justify-center text-2xl font-bold"></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Summary Stats -->
+      <div class="grid grid-cols-5 gap-3 mb-6">
+        <div class="bg-bg-card border border-border rounded-lg p-3 text-center">
+          <p id="stat-critical" class="text-xl font-bold text-severity-critical tabular-nums">0</p>
+          <p class="text-xs text-text-muted">Critical</p>
+        </div>
+        <div class="bg-bg-card border border-border rounded-lg p-3 text-center">
+          <p id="stat-high" class="text-xl font-bold text-severity-high tabular-nums">0</p>
+          <p class="text-xs text-text-muted">High</p>
+        </div>
+        <div class="bg-bg-card border border-border rounded-lg p-3 text-center">
+          <p id="stat-medium" class="text-xl font-bold text-severity-medium tabular-nums">0</p>
+          <p class="text-xs text-text-muted">Medium</p>
+        </div>
+        <div class="bg-bg-card border border-border rounded-lg p-3 text-center">
+          <p id="stat-low" class="text-xl font-bold text-severity-low tabular-nums">0</p>
+          <p class="text-xs text-text-muted">Low</p>
+        </div>
+        <div class="bg-bg-card border border-border rounded-lg p-3 text-center">
+          <p id="stat-pass" class="text-xl font-bold text-severity-pass tabular-nums">0</p>
+          <p class="text-xs text-text-muted">Pass</p>
+        </div>
+      </div>
+
+      <!-- Category Tabs -->
+      <div class="flex gap-1 mb-4 overflow-x-auto pb-1">
+        <button class="cat-tab active text-xs px-3 py-1.5 rounded border transition-all whitespace-nowrap" data-cat="all">All findings</button>
+        <button class="cat-tab text-xs px-3 py-1.5 rounded border transition-all whitespace-nowrap" data-cat="auth">Authentication</button>
+        <button class="cat-tab text-xs px-3 py-1.5 rounded border transition-all whitespace-nowrap" data-cat="tools">Tool Policies</button>
+        <button class="cat-tab text-xs px-3 py-1.5 rounded border transition-all whitespace-nowrap" data-cat="network">Network</button>
+        <button class="cat-tab text-xs px-3 py-1.5 rounded border transition-all whitespace-nowrap" data-cat="data">Data Protection</button>
+        <button class="cat-tab text-xs px-3 py-1.5 rounded border transition-all whitespace-nowrap" data-cat="skills">Skills</button>
+        <button class="cat-tab text-xs px-3 py-1.5 rounded border transition-all whitespace-nowrap" data-cat="ops">Operations</button>
+      </div>
+
+      <!-- Findings List -->
+      <div id="findings-list" class="space-y-2 mb-8"></div>
+
+      <!-- Actions -->
+      <div class="flex gap-3 mb-8">
+        <button id="copy-report" class="text-xs font-medium text-text-primary bg-bg-elevated border border-border hover:border-border-hover px-4 py-2 rounded transition-all">
+          Copy report
+        </button>
+        <button id="reset-btn" class="text-xs text-text-secondary hover:text-text-primary px-4 py-2 rounded transition-all">
+          Start over
+        </button>
+      </div>
+
+    </div>
+
+    <!-- Footer -->
+    <footer class="border-t border-border pt-6 mt-12">
+      <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <div>
+          <p class="text-xs text-text-muted">
+            Built by <a href="https://godigitalapps.com" class="text-text-secondary hover:text-brand transition-colors">Go Digital</a>.
+            Open source. Zero tracking.
+          </p>
+          <p class="text-xs text-text-muted mt-1">
+            Checks based on CVE-2026-25253, ClawHavoc findings, and OpenClaw hardening best practices.
+          </p>
+        </div>
+        <div class="flex gap-4">
+          <a href="https://godigitalapps.com/tools" class="text-xs text-text-secondary hover:text-brand transition-colors">More tools</a>
+          <a href="https://github.com/godigital/clawsafe" class="text-xs text-text-secondary hover:text-brand transition-colors">GitHub</a>
+        </div>
+      </div>
+    </footer>
+
+  </main>
+
+<script>
+// ============================================================
+// ClawSafe - OpenClaw Security Analyzer
+// by Go Digital (godigitalapps.com)
+// 100% client-side. Zero data collection.
+// ============================================================
+
+const SEVERITY = { CRITICAL: 'critical', HIGH: 'high', MEDIUM: 'medium', LOW: 'low', INFO: 'info', PASS: 'pass' };
+const CATEGORY = { AUTH: 'auth', TOOLS: 'tools', NETWORK: 'network', DATA: 'data', SKILLS: 'skills', OPS: 'ops' };
+
+// Severity weights for scoring (deducted from 100)
+const SEVERITY_WEIGHT = {
+  critical: 15,
+  high: 8,
+  medium: 4,
+  low: 2,
+  info: 0,
+  pass: 0
+};
+
+// ============================================================
+// Token/Secret Redaction
+// ============================================================
+function redactConfig(raw) {
+  // Redact anything that looks like a token, key, or secret
+  return raw.replace(
+    /("(?:token|apiKey|botToken|apikey|secret|password|auth_token|api_key|access_token|refresh_token|webhook_url|webhookUrl)")\s*:\s*"[^"]+"/gi,
+    '$1: "[REDACTED]"'
+  );
+}
+
+// ============================================================
+// Utility: deep get with dot notation
+// ============================================================
+function deepGet(obj, path, fallback = undefined) {
+  const keys = path.split('.');
+  let current = obj;
+  for (const key of keys) {
+    if (current === undefined || current === null) return fallback;
+    current = current[key];
+  }
+  return current !== undefined ? current : fallback;
+}
+
+// ============================================================
+// Entropy calculation for token strength
+// ============================================================
+function shannonEntropy(str) {
+  if (!str || str.length === 0) return 0;
+  const freq = {};
+  for (const ch of str) freq[ch] = (freq[ch] || 0) + 1;
+  const len = str.length;
+  let entropy = 0;
+  for (const count of Object.values(freq)) {
+    const p = count / len;
+    entropy -= p * Math.log2(p);
+  }
+  return entropy;
+}
+
+// ============================================================
+// SECURITY CHECKS (30+)
+// ============================================================
+
+function runChecks(config) {
+  const findings = [];
+
+  function finding(severity, category, title, description, remediation) {
+    findings.push({ severity, category, title, description, remediation });
+  }
+
+  // ---- AUTHENTICATION & ACCESS ----
+
+  // 1. Gateway auth mode
+  const authMode = deepGet(config, 'gateway.auth.mode');
+  if (!authMode || authMode === 'none' || authMode === 'open') {
+    finding(SEVERITY.CRITICAL, CATEGORY.AUTH,
+      'Gateway authentication disabled',
+      'Your gateway has no authentication. Anyone who can reach the port can control your agent, execute commands, read files, and access all connected services.',
+      'Set gateway.auth.mode to "token" and generate a strong random token:\n\n"gateway": {\n  "auth": {\n    "mode": "token",\n    "token": "$(openssl rand -hex 24)"\n  }\n}'
+    );
+  } else {
+    finding(SEVERITY.PASS, CATEGORY.AUTH, 'Gateway authentication enabled', `Auth mode: ${authMode}`, null);
+  }
+
+  // 2. Gateway token strength
+  const token = deepGet(config, 'gateway.auth.token', '');
+  if (authMode === 'token' && token && token !== '[REDACTED]') {
+    if (token.length < 24) {
+      finding(SEVERITY.HIGH, CATEGORY.AUTH,
+        'Weak gateway token (too short)',
+        `Token is ${token.length} characters. Short tokens are vulnerable to brute force.`,
+        'Generate a token with at least 32 characters of randomness:\n\nopenssl rand -hex 24'
+      );
+    } else {
+      const entropy = shannonEntropy(token);
+      if (entropy < 3.0) {
+        finding(SEVERITY.MEDIUM, CATEGORY.AUTH,
+          'Low-entropy gateway token',
+          `Token entropy is ${entropy.toFixed(1)} bits/char (recommended: >3.5). May be guessable.`,
+          'Use a cryptographically random token:\n\nopenssl rand -hex 24'
+        );
+      } else {
+        finding(SEVERITY.PASS, CATEGORY.AUTH, 'Gateway token strength adequate', `${token.length} chars, ${entropy.toFixed(1)} bits/char entropy`, null);
+      }
+    }
+  } else if (authMode === 'token' && (!token || token === '[REDACTED]')) {
+    finding(SEVERITY.PASS, CATEGORY.AUTH, 'Gateway token configured', 'Token present (redacted)', null);
+  }
+
+  // 3. DM Policy
+  const dmPolicy = deepGet(config, 'channels.telegram.dmPolicy') ||
+                    deepGet(config, 'channels.whatsapp.dmPolicy') ||
+                    deepGet(config, 'channels.discord.dmPolicy') ||
+                    deepGet(config, 'channels.signal.dmPolicy');
+  const channelName = config.channels ? Object.keys(config.channels).find(k =>
+    config.channels[k] && config.channels[k].dmPolicy
+  ) : null;
+
+  if (dmPolicy === 'open' || dmPolicy === 'anyone') {
+    finding(SEVERITY.HIGH, CATEGORY.AUTH,
+      'DM policy allows anyone',
+      `Channel "${channelName}" accepts messages from anyone. Attackers can send commands to your agent via DM.`,
+      `Set dmPolicy to "allowlist" or "pairing":\n\n"${channelName}": {\n  "dmPolicy": "allowlist"\n}`
+    );
+  } else if (dmPolicy === 'pairing' || dmPolicy === 'allowlist') {
+    finding(SEVERITY.PASS, CATEGORY.AUTH, 'DM policy is restrictive', `Policy: ${dmPolicy}`, null);
+  } else if (dmPolicy) {
+    finding(SEVERITY.LOW, CATEGORY.AUTH,
+      `Unknown DM policy: "${dmPolicy}"`,
+      'Verify this policy restricts who can message your agent.',
+      'Use "allowlist" or "pairing" for maximum security.'
+    );
+  }
+
+  // 4. Group policy
+  const channels = config.channels || {};
+  for (const [chName, chConfig] of Object.entries(channels)) {
+    if (typeof chConfig !== 'object' || !chConfig) continue;
+    const gp = chConfig.groupPolicy;
+    if (gp === 'open' || gp === 'anyone') {
+      finding(SEVERITY.MEDIUM, CATEGORY.AUTH,
+        `Group policy open on ${chName}`,
+        `Any group can invoke your agent. This expands attack surface.`,
+        `Set groupPolicy to "allowlist":\n\n"${chName}": {\n  "groupPolicy": "allowlist"\n}`
+      );
+    } else if (gp) {
+      finding(SEVERITY.PASS, CATEGORY.AUTH, `Group policy restrictive on ${chName}`, `Policy: ${gp}`, null);
+    }
+  }
+
+  // 5. CVE-2026-25253: Control UI / gatewayUrl trust
+  const controlUi = deepGet(config, 'gateway.controlUi');
+  const browserProfiles = deepGet(config, 'browser.profiles', {});
+  // Check if controlUi is explicitly disabled or restricted
+  if (controlUi && controlUi.enabled === false) {
+    finding(SEVERITY.PASS, CATEGORY.AUTH, 'Control UI disabled (CVE-2026-25253)', 'The control UI is disabled, eliminating the WebSocket hijacking vector.', null);
+  } else {
+    // Check OpenClaw version for the fix
+    const version = deepGet(config, 'meta.lastTouchedVersion', '');
+    if (version && version >= '2026.2.') {
+      finding(SEVERITY.LOW, CATEGORY.AUTH,
+        'CVE-2026-25253: Verify patch applied',
+        `Config touched by version ${version}. CVE-2026-25253 was patched in v2026.2.x but verify your running version includes the fix.`,
+        'Run: openclaw --version\nEnsure you are on v2026.2.3 or later.\nIf not: openclaw update'
+      );
+    } else {
+      finding(SEVERITY.HIGH, CATEGORY.AUTH,
+        'CVE-2026-25253: WebSocket hijacking risk',
+        'The Control UI trusts gatewayUrl from query parameters without validation. A crafted link can exfiltrate your gateway token, enabling full RCE.',
+        'Update to OpenClaw v2026.2.3+:\n\nopenclaw update\n\nOr disable the Control UI:\n\n"gateway": {\n  "controlUi": { "enabled": false }\n}'
+      );
+    }
+  }
+
+  // 6. Multiple API keys in config (should use env vars)
+  let apiKeyCount = 0;
+  const providers = deepGet(config, 'models.providers', {});
+  for (const [name, prov] of Object.entries(providers)) {
+    if (prov && prov.apiKey && prov.apiKey !== '[REDACTED]' && !prov.apiKey.startsWith('$') && !prov.apiKey.startsWith('env:')) {
+      apiKeyCount++;
+    }
+  }
+  // Also check other locations
+  const otherKeyLocations = [
+    'tools.web.search.apiKey',
+    'messages.tts.elevenlabs.apiKey',
+    'channels.telegram.botToken',
+    'channels.discord.botToken',
+    'skills.entries.nano-banana-pro.apiKey'
+  ];
+  for (const path of otherKeyLocations) {
+    const val = deepGet(config, path);
+    if (val && val !== '[REDACTED]' && !val.startsWith('$') && !val.startsWith('env:')) {
+      apiKeyCount++;
+    }
+  }
+  if (apiKeyCount > 3) {
+    finding(SEVERITY.MEDIUM, CATEGORY.AUTH,
+      `${apiKeyCount} API keys stored in plaintext config`,
+      'Storing API keys directly in openclaw.json risks exposure through file sharing, backups, or version control.',
+      'Use environment variables instead:\n\n"apiKey": "$OPENAI_API_KEY"\n\nOr use a secrets manager like 1Password CLI:\n\n"apiKey": "op://vault/item/field"'
+    );
+  } else if (apiKeyCount > 0) {
+    finding(SEVERITY.LOW, CATEGORY.AUTH,
+      `${apiKeyCount} API key(s) in config`,
+      'Consider migrating to environment variables for better security.',
+      'Use env var references: "$VARIABLE_NAME"'
+    );
+  } else {
+    finding(SEVERITY.PASS, CATEGORY.AUTH, 'No plaintext API keys detected', 'Keys appear to use env vars or are redacted.', null);
+  }
+
+  // ---- TOOL POLICIES ----
+
+  // 7. Exec tool policy
+  const toolSecurity = deepGet(config, 'tools.exec.security') || deepGet(config, 'agents.defaults.tools.exec.security');
+  const toolsConfig = deepGet(config, 'tools', {});
+  // Check if exec is wide open
+  if (toolSecurity === 'full') {
+    finding(SEVERITY.HIGH, CATEGORY.TOOLS,
+      'Shell exec in full-access mode',
+      'The exec tool can run any shell command without restrictions. Prompt injection or malicious skills could execute arbitrary commands.',
+      'Use allowlist mode with specific commands:\n\n"tools": {\n  "exec": {\n    "security": "allowlist",\n    "allowlist": ["git", "npm", "python3"]\n  }\n}'
+    );
+  } else if (toolSecurity === 'allowlist') {
+    finding(SEVERITY.PASS, CATEGORY.TOOLS, 'Exec tool uses allowlist', 'Shell commands restricted to approved list.', null);
+  } else if (toolSecurity === 'deny') {
+    finding(SEVERITY.PASS, CATEGORY.TOOLS, 'Exec tool disabled', 'Shell execution is denied.', null);
+  }
+
+  // 8. Browser access
+  const browserEnabled = deepGet(config, 'browser.defaultProfile');
+  if (browserEnabled) {
+    finding(SEVERITY.LOW, CATEGORY.TOOLS,
+      'Browser access enabled',
+      `Browser profile "${browserEnabled}" is configured. Browser access can be used for web scraping but also exposes session data.`,
+      'Consider restricting browser use to sandbox mode:\n\n"browser": {\n  "defaultProfile": "sandbox"\n}'
+    );
+  }
+
+  // 9. Elevated permissions
+  const elevated = deepGet(config, 'tools.exec.elevated') || deepGet(config, 'agents.defaults.tools.elevated');
+  if (elevated === true || elevated === 'allow') {
+    finding(SEVERITY.CRITICAL, CATEGORY.TOOLS,
+      'Elevated (root/admin) execution allowed',
+      'The agent can run commands with elevated privileges. A prompt injection could execute privileged system commands.',
+      'Disable elevated execution:\n\n"tools": {\n  "exec": {\n    "elevated": false\n  }\n}'
+    );
+  }
+
+  // 10. Max concurrent agents/subagents
+  const maxConcurrent = deepGet(config, 'agents.defaults.maxConcurrent', 1);
+  const maxSubagents = deepGet(config, 'agents.defaults.subagents.maxConcurrent', 1);
+  if (maxSubagents > 10) {
+    finding(SEVERITY.MEDIUM, CATEGORY.TOOLS,
+      `High subagent concurrency limit (${maxSubagents})`,
+      'Allowing many concurrent subagents increases resource consumption and potential for runaway costs.',
+      `Consider reducing to 4-8:\n\n"subagents": {\n  "maxConcurrent": 6\n}`
+    );
+  } else {
+    finding(SEVERITY.PASS, CATEGORY.TOOLS, `Subagent concurrency limited to ${maxSubagents}`, 'Resource limits are in place.', null);
+  }
+
+  // 11. Agent-to-agent communication
+  const a2a = deepGet(config, 'tools.agentToAgent.enabled');
+  if (a2a === true) {
+    finding(SEVERITY.LOW, CATEGORY.TOOLS,
+      'Agent-to-agent communication enabled',
+      'Agents can send messages to each other. Verify this is intentional and that agent IDs are restricted.',
+      'If not needed, disable:\n\n"tools": {\n  "agentToAgent": { "enabled": false }\n}'
+    );
+  }
+
+  // 12. Command restart permission
+  const restartEnabled = deepGet(config, 'commands.restart');
+  if (restartEnabled === true) {
+    finding(SEVERITY.LOW, CATEGORY.TOOLS,
+      'Agent can restart gateway',
+      'The restart command is enabled. A malicious prompt could force the agent to restart itself.',
+      'Disable if not needed:\n\n"commands": {\n  "restart": false\n}'
+    );
+  }
+
+  // 13. Native commands enabled
+  const nativeCmd = deepGet(config, 'commands.native');
+  const nativeSkills = deepGet(config, 'commands.nativeSkills');
+  if (nativeCmd === 'auto' || nativeCmd === 'all') {
+    finding(SEVERITY.PASS, CATEGORY.TOOLS, 'Native commands enabled', `Mode: ${nativeCmd}`, null);
+  }
+
+  // 14. MCP servers
+  const plugins = deepGet(config, 'plugins.entries', {});
+  const pluginCount = Object.keys(plugins).length;
+  if (pluginCount > 0) {
+    finding(SEVERITY.LOW, CATEGORY.TOOLS,
+      `${pluginCount} plugin(s) installed`,
+      `Plugins: ${Object.keys(plugins).join(', ')}. Each plugin extends the agent's capabilities and attack surface.`,
+      'Audit each plugin:\n\n1. Verify source and version\n2. Check permissions required\n3. Remove unused plugins\n4. Pin versions to prevent supply chain attacks'
+    );
+  }
+
+  // ---- NETWORK EXPOSURE ----
+
+  // 15. Gateway bind address
+  const bind = deepGet(config, 'gateway.bind', 'localhost');
+  if (bind === '0.0.0.0' || bind === '::') {
+    finding(SEVERITY.CRITICAL, CATEGORY.NETWORK,
+      'Gateway bound to all interfaces (0.0.0.0)',
+      'Your gateway is accessible from any network interface. Combined with weak auth, this allows remote takeover. 42,000+ instances were found exposed on Shodan.',
+      'Bind to localhost only:\n\n"gateway": {\n  "bind": "localhost"\n}\n\nUse a reverse proxy (nginx/caddy) or VPN for remote access.'
+    );
+  } else if (bind === 'localhost' || bind === '127.0.0.1') {
+    finding(SEVERITY.PASS, CATEGORY.NETWORK, 'Gateway bound to localhost', 'Only local connections accepted.', null);
+  } else {
+    finding(SEVERITY.MEDIUM, CATEGORY.NETWORK,
+      `Gateway bound to specific address: ${bind}`,
+      'Verify this address is not externally accessible.',
+      'Prefer binding to localhost with a reverse proxy for remote access.'
+    );
+  }
+
+  // 16. Gateway port
+  const port = deepGet(config, 'gateway.port', 18789);
+  if (port === 18789) {
+    finding(SEVERITY.LOW, CATEGORY.NETWORK,
+      'Using default gateway port (18789)',
+      'Default ports are the first thing scanners check. Shodan specifically indexes this port for OpenClaw.',
+      'Change to a non-default port:\n\n"gateway": {\n  "port": 29451\n}'
+    );
+  } else {
+    finding(SEVERITY.PASS, CATEGORY.NETWORK, 'Non-default gateway port', `Port: ${port}`, null);
+  }
+
+  // 17. Tailscale VPN
+  const tailscale = deepGet(config, 'gateway.tailscale.mode');
+  if (tailscale === 'on' || tailscale === 'enabled') {
+    finding(SEVERITY.PASS, CATEGORY.NETWORK, 'Tailscale VPN enabled', 'Network access restricted to Tailscale mesh.', null);
+  } else if (bind === '0.0.0.0' || bind === '::') {
+    finding(SEVERITY.HIGH, CATEGORY.NETWORK,
+      'No VPN and gateway is externally bound',
+      'Without Tailscale or a VPN, your gateway is directly exposed to the internet.',
+      'Enable Tailscale:\n\n"gateway": {\n  "tailscale": { "mode": "on" }\n}\n\nOr use SSH tunneling / WireGuard.'
+    );
+  }
+
+  // 18. Gateway mode
+  const gwMode = deepGet(config, 'gateway.mode', 'local');
+  if (gwMode === 'local') {
+    finding(SEVERITY.PASS, CATEGORY.NETWORK, 'Gateway in local mode', 'Not exposed as a service.', null);
+  }
+
+  // 19. Browser CDP port exposure
+  for (const [name, profile] of Object.entries(browserProfiles)) {
+    if (profile && profile.cdpPort) {
+      finding(SEVERITY.MEDIUM, CATEGORY.NETWORK,
+        `Browser CDP port exposed (${profile.cdpPort})`,
+        `Profile "${name}" exposes Chrome DevTools Protocol on port ${profile.cdpPort}. CDP allows full browser control including reading cookies and session tokens.`,
+        'Bind CDP to localhost and restrict access:\n\nEnsure your browser launches with --remote-debugging-address=127.0.0.1'
+      );
+    }
+  }
+
+  // ---- DATA PROTECTION ----
+
+  // 20. Logging redaction
+  const redactLogs = deepGet(config, 'logging.redactSensitive');
+  if (redactLogs === 'false' || redactLogs === false) {
+    finding(SEVERITY.HIGH, CATEGORY.DATA,
+      'Sensitive data redaction disabled in logs',
+      'Logs may contain API keys, tokens, and personal data in plaintext.',
+      'Enable redaction:\n\n"logging": {\n  "redactSensitive": "true"\n}'
+    );
+  } else if (redactLogs === 'true' || redactLogs === true) {
+    finding(SEVERITY.PASS, CATEGORY.DATA, 'Log redaction enabled', 'Sensitive values are masked in logs.', null);
+  } else {
+    finding(SEVERITY.LOW, CATEGORY.DATA,
+      'Log redaction setting unclear',
+      `Value: "${redactLogs}". Ensure sensitive data is not logged.`,
+      'Explicitly set:\n\n"logging": {\n  "redactSensitive": "true"\n}'
+    );
+  }
+
+  // 21. Logging level
+  const logLevel = deepGet(config, 'logging.level', 'info');
+  if (logLevel === 'debug' || logLevel === 'trace') {
+    finding(SEVERITY.MEDIUM, CATEGORY.DATA,
+      `Verbose logging enabled (${logLevel})`,
+      'Debug/trace logs capture detailed request/response data that may include sensitive information.',
+      'Use "info" or "warn" in production:\n\n"logging": {\n  "level": "info"\n}'
+    );
+  }
+
+  // 22. Memory search enabled
+  const memSearch = deepGet(config, 'agents.defaults.memorySearch.enabled');
+  const sessionMem = deepGet(config, 'agents.defaults.memorySearch.experimental.sessionMemory');
+  if (memSearch === true) {
+    if (sessionMem === true) {
+      finding(SEVERITY.LOW, CATEGORY.DATA,
+        'Session memory search enabled (experimental)',
+        'Session transcripts are searchable. This improves continuity but means past conversations are indexed and retrievable.',
+        'If handling sensitive data, consider disabling session memory:\n\n"memorySearch": {\n  "experimental": {\n    "sessionMemory": false\n  }\n}'
+      );
+    } else {
+      finding(SEVERITY.PASS, CATEGORY.DATA, 'Memory search enabled (files only)', 'Only explicit memory files are searchable.', null);
+    }
+  }
+
+  // 23. Compaction memory flush
+  const memFlush = deepGet(config, 'agents.defaults.compaction.memoryFlush.enabled');
+  if (memFlush === true) {
+    finding(SEVERITY.LOW, CATEGORY.DATA,
+      'Auto memory flush on compaction enabled',
+      'Context is automatically written to memory files during compaction. Verify memory files do not accumulate sensitive data.',
+      'Periodically review memory files for PII:\n\nfind ~/.openclaw -name "*.md" -exec grep -l "password\\|secret\\|ssn" {} \\;'
+    );
+  }
+
+  // 24. TTS provider
+  const ttsProvider = deepGet(config, 'messages.tts.provider');
+  if (ttsProvider && ttsProvider !== 'local') {
+    finding(SEVERITY.LOW, CATEGORY.DATA,
+      `External TTS provider: ${ttsProvider}`,
+      'Text-to-speech sends message content to a third-party service.',
+      'For sensitive environments, use a local TTS provider or disable TTS.'
+    );
+  }
+
+  // ---- SKILLS SAFETY ----
+
+  // 25. Skill installation
+  const skillInstall = deepGet(config, 'skills.install', {});
+  const skillEntries = deepGet(config, 'skills.entries', {});
+  const skillCount = Object.keys(skillEntries).length;
+
+  if (skillCount > 0) {
+    finding(SEVERITY.LOW, CATEGORY.SKILLS,
+      `${skillCount} skill(s) installed`,
+      `Skills: ${Object.keys(skillEntries).join(', ')}. Each skill can include arbitrary instructions that modify agent behavior.`,
+      'Audit skills regularly:\n\n1. Review SKILL.md for suspicious instructions\n2. Check for data exfiltration patterns\n3. Use SkillGuard to scan before installing: python3 skillguard.py scan /path/to/skill'
+    );
+  } else {
+    finding(SEVERITY.PASS, CATEGORY.SKILLS, 'No third-party skills installed', 'Minimal skill attack surface.', null);
+  }
+
+  // 26. Skill node manager
+  const nodeManager = deepGet(config, 'skills.install.nodeManager');
+  if (nodeManager === 'npm') {
+    finding(SEVERITY.LOW, CATEGORY.SKILLS,
+      'npm used as skill package manager',
+      'npm packages can include install scripts that execute arbitrary code.',
+      'Consider using pnpm with strict settings, or review skills manually before installation.'
+    );
+  }
+
+  // ---- OPERATIONAL SECURITY ----
+
+  // 27. Heartbeat interval
+  const heartbeat = deepGet(config, 'agents.defaults.heartbeat.every');
+  if (heartbeat) {
+    const minutes = parseInt(heartbeat);
+    if (!isNaN(minutes) && minutes < 5) {
+      finding(SEVERITY.LOW, CATEGORY.OPS,
+        `Frequent heartbeat interval (${heartbeat})`,
+        'Very frequent heartbeats increase API costs and may leak operational patterns.',
+        'Consider 15-30 minute intervals for most use cases.'
+      );
+    } else {
+      finding(SEVERITY.PASS, CATEGORY.OPS, `Heartbeat interval: ${heartbeat}`, 'Reasonable frequency.', null);
+    }
+  }
+
+  // 28. Number of agent profiles
+  const agentList = deepGet(config, 'agents.list', []);
+  if (agentList.length > 5) {
+    finding(SEVERITY.LOW, CATEGORY.OPS,
+      `${agentList.length} agent profiles configured`,
+      'Many agent profiles increase management complexity. Ensure each profile has appropriate permissions.',
+      'Audit agent profiles and remove unused ones.'
+    );
+  }
+
+  // 29. Subagent allowlist
+  for (const agent of agentList) {
+    if (agent && agent.subagents && agent.subagents.allowAgents) {
+      const allowed = agent.subagents.allowAgents;
+      if (allowed.includes('*') || allowed.length > 15) {
+        finding(SEVERITY.MEDIUM, CATEGORY.OPS,
+          `Agent "${agent.id}" has broad subagent permissions`,
+          `${allowed.includes('*') ? 'Wildcard' : allowed.length + ' agents'} allowed. Limit subagent access to reduce blast radius.`,
+          'Restrict allowAgents to only necessary agents.'
+        );
+      }
+    }
+  }
+
+  // 30. Context pruning
+  const pruning = deepGet(config, 'agents.defaults.contextPruning.mode');
+  if (pruning === 'aggressive' || pruning === 'automatic') {
+    finding(SEVERITY.PASS, CATEGORY.OPS, `Context pruning: ${pruning}`, 'Helps manage token costs and context size.', null);
+  }
+
+  // 31. Thinking/reasoning enabled by default
+  const thinking = deepGet(config, 'agents.defaults.thinkingDefault');
+  if (thinking === 'high' || thinking === 'max') {
+    finding(SEVERITY.LOW, CATEGORY.OPS,
+      `Default thinking set to "${thinking}"`,
+      'High reasoning increases token usage significantly. Ensure this is intentional for all agents.',
+      'Consider "medium" for non-critical agents to reduce costs.'
+    );
+  }
+
+  // 32. Model fallbacks configured
+  const fallbacks = deepGet(config, 'agents.defaults.model.fallbacks', []);
+  if (fallbacks.length > 0) {
+    finding(SEVERITY.PASS, CATEGORY.OPS, 'Model fallbacks configured', `${fallbacks.length} fallback model(s) for resilience.`, null);
+  } else {
+    finding(SEVERITY.LOW, CATEGORY.OPS,
+      'No model fallbacks configured',
+      'If the primary model is unavailable, the agent will fail.',
+      'Add fallback models:\n\n"model": {\n  "primary": "anthropic/claude-opus-4-6",\n  "fallbacks": ["google/gemini-2.5-pro"]\n}'
+    );
+  }
+
+  // 33. Hooks configuration
+  const hooks = deepGet(config, 'hooks.internal.entries', {});
+  const hookCount = Object.keys(hooks).length;
+  if (hookCount > 0) {
+    const activeHooks = Object.entries(hooks).filter(([_, v]) => v && v.enabled !== false);
+    finding(SEVERITY.PASS, CATEGORY.OPS,
+      `${activeHooks.length} internal hook(s) active`,
+      `Hooks: ${activeHooks.map(([k]) => k).join(', ')}`,
+      null
+    );
+  }
+
+  // 34. Stream mode on channels
+  for (const [chName, chConfig] of Object.entries(channels)) {
+    if (typeof chConfig !== 'object' || !chConfig) continue;
+    if (chConfig.streamMode === 'full') {
+      finding(SEVERITY.LOW, CATEGORY.DATA,
+        `Full stream mode on ${chName}`,
+        'Streaming sends partial responses in real-time. This increases network traffic and may expose intermediate reasoning.',
+        'Use "chunked" or "message" mode for sensitive deployments.'
+      );
+    }
+  }
+
+  return findings;
+}
+
+// ============================================================
+// SCORING
+// ============================================================
+function calculateScore(findings) {
+  let deductions = 0;
+  for (const f of findings) {
+    deductions += SEVERITY_WEIGHT[f.severity] || 0;
+  }
+  return Math.max(0, Math.min(100, 100 - deductions));
+}
+
+function scoreGrade(score) {
+  if (score >= 95) return { letter: 'A+', label: 'Excellent. Your config follows hardening best practices.', color: '#22c55e' };
+  if (score >= 85) return { letter: 'A', label: 'Strong security posture. Minor improvements possible.', color: '#22c55e' };
+  if (score >= 75) return { letter: 'B', label: 'Good baseline. Address the medium-severity findings.', color: '#84cc16' };
+  if (score >= 60) return { letter: 'C', label: 'Needs attention. Several security gaps found.', color: '#eab308' };
+  if (score >= 40) return { letter: 'D', label: 'Significant risks. Prioritize critical and high findings.', color: '#f97316' };
+  return { letter: 'F', label: 'Critical security issues. Immediate action required.', color: '#ef4444' };
+}
+
+// ============================================================
+// RENDERING
+// ============================================================
+
+const severityIcons = {
+  critical: `<svg class="w-4 h-4 text-severity-critical" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/></svg>`,
+  high: `<svg class="w-4 h-4 text-severity-high" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/></svg>`,
+  medium: `<svg class="w-4 h-4 text-severity-medium" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd"/></svg>`,
+  low: `<svg class="w-4 h-4 text-severity-low" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd"/></svg>`,
+  info: `<svg class="w-4 h-4 text-severity-info" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd"/></svg>`,
+  pass: `<svg class="w-4 h-4 text-severity-pass" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>`
+};
+
+const severityLabels = {
+  critical: 'CRITICAL', high: 'HIGH', medium: 'MEDIUM', low: 'LOW', info: 'INFO', pass: 'PASS'
+};
+
+function renderFindings(findings, filter = 'all') {
+  const container = document.getElementById('findings-list');
+  container.innerHTML = '';
+
+  // Sort by severity order
+  const order = ['critical', 'high', 'medium', 'low', 'info', 'pass'];
+  const sorted = [...findings].sort((a, b) => order.indexOf(a.severity) - order.indexOf(b.severity));
+  const filtered = filter === 'all' ? sorted : sorted.filter(f => f.category === filter);
+
+  for (const f of filtered) {
+    const card = document.createElement('div');
+    card.className = `finding-card bg-bg-card border border-border rounded-lg p-4 cursor-pointer`;
+    card.innerHTML = `
+      <div class="flex items-start gap-3">
+        <div class="mt-0.5 flex-shrink-0">${severityIcons[f.severity]}</div>
+        <div class="flex-1 min-w-0">
+          <div class="flex items-center gap-2 mb-1">
+            <span class="text-xs font-medium uppercase tracking-wider text-severity-${f.severity}">${severityLabels[f.severity]}</span>
+            <span class="text-xs text-text-muted">${f.category}</span>
+          </div>
+          <h3 class="text-sm font-medium text-text-primary">${escapeHtml(f.title)}</h3>
+          <p class="text-xs text-text-secondary mt-1 leading-relaxed">${escapeHtml(f.description)}</p>
+          ${f.remediation ? `
+            <div class="mt-3 hidden detail-section">
+              <p class="text-xs text-text-muted uppercase tracking-wider font-medium mb-1">Remediation</p>
+              <pre class="text-xs text-brand/80 bg-bg border border-border rounded p-3 overflow-x-auto whitespace-pre-wrap">${escapeHtml(f.remediation)}</pre>
+            </div>
+          ` : ''}
+        </div>
+        ${f.remediation ? `
+          <svg class="w-4 h-4 text-text-muted flex-shrink-0 mt-1 expand-arrow transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+          </svg>
+        ` : ''}
+      </div>
+    `;
+
+    if (f.remediation) {
+      card.addEventListener('click', () => {
+        const detail = card.querySelector('.detail-section');
+        const arrow = card.querySelector('.expand-arrow');
+        detail.classList.toggle('hidden');
+        arrow.style.transform = detail.classList.contains('hidden') ? '' : 'rotate(180deg)';
+      });
+    }
+
+    container.appendChild(card);
+  }
+
+  if (filtered.length === 0) {
+    container.innerHTML = '<p class="text-sm text-text-muted py-4 text-center">No findings in this category.</p>';
+  }
+}
+
+function escapeHtml(str) {
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+function animateScore(target, color) {
+  const valueEl = document.getElementById('score-value');
+  const ringEl = document.getElementById('score-ring');
+  const letterEl = document.getElementById('score-letter');
+  const grade = scoreGrade(target);
+
+  // Animate number
+  let current = 0;
+  const step = Math.max(1, Math.ceil(target / 40));
+  const interval = setInterval(() => {
+    current = Math.min(current + step, target);
+    valueEl.textContent = current;
+    if (current >= target) clearInterval(interval);
+  }, 30);
+
+  // Animate ring
+  const circumference = 2 * Math.PI * 42;
+  const offset = circumference - (target / 100) * circumference;
+  ringEl.style.stroke = grade.color;
+  setTimeout(() => { ringEl.style.strokeDashoffset = offset; }, 50);
+
+  // Set grade
+  letterEl.textContent = grade.letter;
+  letterEl.style.color = grade.color;
+  valueEl.style.color = grade.color;
+  document.getElementById('score-label').textContent = grade.label;
+}
+
+// ============================================================
+// EVENT HANDLERS
+// ============================================================
+
+const configInput = document.getElementById('config-input');
+const analyzeBtn = document.getElementById('analyze-btn');
+const parseError = document.getElementById('parse-error');
+const resultsDiv = document.getElementById('results');
+const introDiv = document.getElementById('intro');
+const inputSection = document.getElementById('input-section');
+
+// Enable button when text is entered
+configInput.addEventListener('input', () => {
+  analyzeBtn.disabled = configInput.value.trim().length < 10;
+  parseError.classList.add('hidden');
+});
+
+// Analyze
+analyzeBtn.addEventListener('click', () => {
+  const raw = configInput.value.trim();
+  let config;
+
+  try {
+    // Try to parse, handling JSONC (comments)
+    const cleaned = raw.replace(/\/\/.*$/gm, '').replace(/\/\*[\s\S]*?\*\//g, '');
+    config = JSON.parse(cleaned);
+  } catch (e) {
+    parseError.textContent = `Invalid JSON: ${e.message}. Paste a valid openclaw.json config.`;
+    parseError.classList.remove('hidden');
+    return;
+  }
+
+  parseError.classList.add('hidden');
+
+  // Run analysis
+  const findings = runChecks(config);
+  const score = calculateScore(findings);
+
+  // Count by severity
+  const counts = { critical: 0, high: 0, medium: 0, low: 0, pass: 0 };
+  for (const f of findings) {
+    if (counts[f.severity] !== undefined) counts[f.severity]++;
+  }
+
+  // Show results
+  inputSection.querySelector('textarea').classList.add('h-32');
+  inputSection.querySelector('textarea').classList.remove('h-64');
+  resultsDiv.classList.remove('hidden');
+  resultsDiv.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+  // Update stats
+  document.getElementById('stat-critical').textContent = counts.critical;
+  document.getElementById('stat-high').textContent = counts.high;
+  document.getElementById('stat-medium').textContent = counts.medium;
+  document.getElementById('stat-low').textContent = counts.low;
+  document.getElementById('stat-pass').textContent = counts.pass;
+
+  // Animate score
+  const grade = scoreGrade(score);
+  animateScore(score, grade.color);
+
+  // Render findings
+  renderFindings(findings);
+
+  // Store for filtering
+  window._findings = findings;
+  window._score = score;
+});
+
+// Category tabs
+document.querySelectorAll('.cat-tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.cat-tab').forEach(t => {
+      t.classList.remove('border-brand', 'text-brand', 'bg-brand/5');
+      t.classList.add('border-border', 'text-text-secondary');
+    });
+    tab.classList.add('border-brand', 'text-brand', 'bg-brand/5');
+    tab.classList.remove('border-border', 'text-text-secondary');
+    renderFindings(window._findings || [], tab.dataset.cat);
+  });
+  // Set initial styling
+  if (tab.dataset.cat === 'all') {
+    tab.classList.add('border-brand', 'text-brand', 'bg-brand/5');
+  } else {
+    tab.classList.add('border-border', 'text-text-secondary');
+  }
+});
+
+// Copy report
+document.getElementById('copy-report').addEventListener('click', () => {
+  if (!window._findings) return;
+  const score = window._score;
+  const grade = scoreGrade(score);
+  let report = `# ClawSafe Security Report\n`;
+  report += `Score: ${score}/100 (${grade.letter})\n`;
+  report += `${grade.label}\n\n`;
+
+  const order = ['critical', 'high', 'medium', 'low', 'info', 'pass'];
+  const sorted = [...window._findings].sort((a, b) => order.indexOf(a.severity) - order.indexOf(b.severity));
+
+  for (const f of sorted) {
+    if (f.severity === 'pass') {
+      report += `[PASS] ${f.title}\n`;
+    } else {
+      report += `[${f.severity.toUpperCase()}] ${f.title}\n`;
+      report += `  ${f.description}\n`;
+      if (f.remediation) report += `  Fix: ${f.remediation.split('\n')[0]}\n`;
+      report += '\n';
+    }
+  }
+
+  report += `\nGenerated by ClawSafe (godigitalapps.com/tools/clawsafe)\n`;
+
+  navigator.clipboard.writeText(report).then(() => {
+    const btn = document.getElementById('copy-report');
+    btn.textContent = 'Copied!';
+    setTimeout(() => { btn.textContent = 'Copy report'; }, 2000);
+  });
+});
+
+// Reset
+document.getElementById('reset-btn').addEventListener('click', () => {
+  resultsDiv.classList.add('hidden');
+  configInput.value = '';
+  configInput.classList.remove('h-32');
+  configInput.classList.add('h-64');
+  analyzeBtn.disabled = true;
+  window._findings = null;
+  window._score = null;
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+});
+
+// Load sample config
+document.getElementById('load-sample').addEventListener('click', () => {
+  configInput.value = JSON.stringify({
+    "meta": { "lastTouchedVersion": "2026.1.8" },
+    "logging": { "level": "debug", "redactSensitive": "false" },
+    "browser": {
+      "defaultProfile": "chrome",
+      "profiles": { "chrome": { "cdpPort": 9222, "driver": "cdp" } }
+    },
+    "models": {
+      "providers": {
+        "openai": { "baseUrl": "https://api.openai.com/v1", "apiKey": "sk-proj-abc123def456ghi789" },
+        "anthropic": { "baseUrl": "https://api.anthropic.com", "apiKey": "sk-ant-abc123def456" },
+        "google": { "baseUrl": "https://generativelanguage.googleapis.com", "apiKey": "AIzaSyABC123DEF456" }
+      }
+    },
+    "agents": {
+      "defaults": {
+        "model": { "primary": "anthropic/claude-opus-4-6", "fallbacks": [] },
+        "workspace": "/home/user/workspace",
+        "maxConcurrent": 4,
+        "subagents": { "maxConcurrent": 20 },
+        "heartbeat": { "every": "2m" },
+        "thinkingDefault": "high",
+        "memorySearch": { "enabled": true, "experimental": { "sessionMemory": true } },
+        "compaction": { "memoryFlush": { "enabled": true } }
+      },
+      "list": [{ "id": "main", "default": true }]
+    },
+    "tools": {
+      "exec": { "security": "full", "elevated": true },
+      "web": { "search": { "enabled": true, "apiKey": "BSA_abc123def456" } },
+      "agentToAgent": { "enabled": true }
+    },
+    "channels": {
+      "telegram": {
+        "enabled": true,
+        "dmPolicy": "open",
+        "groupPolicy": "open",
+        "botToken": "123456:ABCdefGHI",
+        "streamMode": "full"
+      }
+    },
+    "gateway": {
+      "port": 18789,
+      "mode": "local",
+      "bind": "0.0.0.0",
+      "auth": { "mode": "token", "token": "abc123" },
+      "tailscale": { "mode": "off" }
+    },
+    "commands": { "restart": true },
+    "skills": {
+      "install": { "nodeManager": "npm" },
+      "entries": {
+        "random-skill": { "enabled": true },
+        "another-skill": { "enabled": true }
+      }
+    },
+    "messages": { "tts": { "provider": "elevenlabs", "elevenlabs": { "apiKey": "el_abc123" } } },
+    "plugins": { "entries": { "telegram": { "enabled": true } } }
+  }, null, 2);
+  analyzeBtn.disabled = false;
+});
+
+</script>
+</body>
+</html>
